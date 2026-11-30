@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.89.0] - 2026-11-30
+
+### Added
+
+- LG Eco Elyo heat pumps now offer the **Cool** and **Heat/Cool** modes, as well as Heat and Off (#266, thanks @pedroduartek). The mode follows the current preset (Smart, Boost or Silence Heating or Cooling, Smart Heat/Cool), and choosing a mode selects the matching preset before switching the pump on, keeping a Boost or Silence preset of the same direction. Swim & Fun inverter heat pumps, which use the same profile, get these modes too. Cooling has not been tested on a real unit yet.
+
+### Changed
+
+- Dependencies updated.
+
 ## [2.88.2] - 2026-11-09
 
 ### Fixed
