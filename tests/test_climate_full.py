@@ -283,9 +283,15 @@ def test_preset_mode_lg_unknown_reported_falls_back() -> None:
     assert climate.preset_mode == LG_PRESET_SMART_HEATING
 
 
-def test_preset_mode_lg_fallback_no_component() -> None:
+def test_preset_mode_lg_no_component_is_unknown() -> None:
+    # Nothing read yet (fast startup): do not claim Smart Heating (#285).
     climate = _make(_pin(features={"preset_modes": True}))
-    assert climate.preset_mode == LG_PRESET_SMART_HEATING
+    assert climate.preset_mode is None
+
+
+def test_preset_mode_lg_component_without_reported_value_is_unknown() -> None:
+    climate = _make(_pin(features={"preset_modes": True}, components={"14": {}}))
+    assert climate.preset_mode is None
 
 
 def test_preset_mode_none_when_unsupported() -> None:
