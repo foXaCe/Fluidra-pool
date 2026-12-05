@@ -245,10 +245,9 @@ class FluidraHeatPumpClimate(FluidraPoolControlEntity, ClimateEntity):
                     return Z650_VALUE_TO_MODE.get(reported_value)
                 return LG_VALUE_TO_MODE.get(reported_value, LG_PRESET_SMART_HEATING)
 
-        # Fallback to family default
-        if DeviceIdentifier.has_feature(device_data, "z650iq_mode"):
-            return None
-        return LG_PRESET_SMART_HEATING
+        # Nothing has been read yet (fast startup polls no component), so the
+        # preset is unknown — not Smart Heating (#285).
+        return None
 
     @property
     def hvac_mode(self) -> HVACMode | None:
