@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.89.1] - 2026-12-05
+
+### Fixed
+
+- **The heat-pump preset no longer shows Smart Heating before component 14 is read (#285).** The first coordinator update of a fast startup polls no component, and the climate entity then fell back to Smart Heating with no target and no current temperature for one update, before the real preset and values arrived. An automation reacting to the preset therefore saw a change and back on every restart. The preset is now unknown until the pump has reported it; an unknown raw value still falls back to Smart Heating as before.
+
 ## [2.89.0] - 2026-11-30
 
 ### Added
