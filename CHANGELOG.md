@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.90.0] - 2026-12-05
+
+### Added
+
+- **Support for the Pro Elyo Touch heat pump (#284).** The unit reports the model `Pro Elyo Touch`; its name contains `elyo`, so it used to land on the LG Eco Elyo register map, which is wrong for it. It now has its own profile: target temperature on c13 (x10), water temperature on c20 (x10), on/off on c29 and the live compressor state on c68. C19 is no longer read as the water temperature. The climate entity exposes `off` and `heat`, follows c29 for the mode and c68 for the action, so an enabled but idle unit reports `idle` instead of `off`. Register map validated on hardware by @cefa79.
+
 ## [2.89.1] - 2026-12-05
 
 ### Fixed
