@@ -15,6 +15,42 @@ from __future__ import annotations
 from ..types import DeviceConfig
 
 HEAT_PUMP_CONFIGS: dict[str, DeviceConfig] = {
+    "pro_elyo_touch": DeviceConfig(
+        # Zodiac/AstralPool Pro Elyo Touch (Issue #284). The cloud reports the
+        # model "Pro Elyo Touch"; its name contains "elyo", so it may match
+        # lg_heat_pump too, and this profile must win. The LG register map is
+        # wrong for this unit: c13 is the setpoint (x10), not ON/OFF, and the
+        # real on/off, water and compressor registers are c29, c20 and c68.
+        device_type="heat_pump",
+        name_patterns=["pro elyo touch"],
+        model_patterns=["pro elyo touch"],
+        # No family_patterns — see the module note (Issue #216).
+        components_range=5,
+        entities=["climate", "switch", "sensor_info", "sensor_temperature"],
+        features={
+            "pro_elyo_touch": True,
+            "temperature_control": True,
+            "hvac_modes": ["off", "heat"],
+            "skip_auto_mode": True,
+            "skip_schedules": True,
+            "min_temp": 10.0,
+            "max_temp": 40.0,
+            "temp_step": 1.0,
+            # Register map validated on a real unit by @cefa79 (Issue #284):
+            # - 13: target temperature (x10, read/write)
+            # - 20: water temperature (x10, read)
+            # - 29: heat pump enabled (0=off, 1=on, read/write)
+            # - 68: compressor state (0=stopped, 2=running, read)
+            # c19 is not the water temperature on this model, and c68=0 (idle)
+            # must not be confused with c29=0 (off).
+            "setpoint_component": 13,
+            "water_temp_component": 20,
+            "on_off_component": 29,
+            "state_component": 68,
+            "specific_components": [7, 13, 20, 29, 68],
+        },
+        priority=105,
+    ),
     "lg_heat_pump": DeviceConfig(
         device_type="heat_pump",
         identifier_patterns=["LG*"],
