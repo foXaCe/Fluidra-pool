@@ -605,7 +605,17 @@ class FluidraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if device.get("type", "").lower() == DEVICE_TYPE_HEAT_PUMP and not DeviceIdentifier.has_feature(
                 device, "z550_mode"
             ):
-                if DeviceIdentifier.has_feature(device, "z650iq_mode"):
+                if DeviceIdentifier.has_feature(device, "pro_elyo_touch"):
+                    # Pro Elyo Touch: c13 is the setpoint (x10), not ON/OFF.
+                    # Writing 0/1 here would corrupt the setpoint (Issue #284).
+                    if reported_value is not None:
+                        try:
+                            temp_val = float(reported_value) / 10.0
+                            if 10.0 <= temp_val <= 40.0:
+                                device["target_temperature"] = temp_val
+                        except (ValueError, TypeError):
+                            pass
+                elif DeviceIdentifier.has_feature(device, "z650iq_mode"):
                     # Z650iQ: c13 is the water temperature (decidegrees), not an
                     # on/off flag — writing 0/1 here would corrupt the reading.
                     if reported_value is not None:
@@ -668,7 +678,12 @@ class FluidraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 device["z550_preset_reported"] = reported_value
         elif component_id == 19:
             device["timezone_component"] = reported_value
-            if device.get("type", "").lower() == DEVICE_TYPE_HEAT_PUMP and reported_value:
+            if (
+                device.get("type", "").lower() == DEVICE_TYPE_HEAT_PUMP
+                and reported_value
+                # Pro Elyo Touch: c19 is not the water temperature (Issue #284).
+                and not DeviceIdentifier.has_feature(device, "pro_elyo_touch")
+            ):
                 try:
                     water_temp_value = float(reported_value) / 10.0
                     if 5.0 <= water_temp_value <= 50.0:
@@ -676,18 +691,31 @@ class FluidraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 except (ValueError, TypeError):
                     pass
         elif component_id == 20:
-            device_type = device.get("type", "")
-            if device_type == DEVICE_TYPE_CHLORINATOR:
-                # EXO chlorinators expose schedules (list) on component 20.
-                if isinstance(reported_value, list):
-                    device["schedule_data"] = reported_value
-                    self._track_schedule_count(pool_id, device_id, reported_value)
-                elif isinstance(reported_value, int):
-                    device["mode_reported"] = reported_value
+            if device.get("type", "").lower() == DEVICE_TYPE_HEAT_PUMP and DeviceIdentifier.has_feature(
+                device, "pro_elyo_touch"
+            ):
+                # Pro Elyo Touch: c20 is the water temperature (x10), not a
+                # schedule list (Issue #284).
+                if reported_value is not None:
+                    try:
+                        water_temp = float(reported_value) / 10.0
+                        if 5.0 <= water_temp <= 50.0:
+                            device["water_temperature"] = water_temp
+                    except (ValueError, TypeError):
+                        pass
             else:
-                schedule_data = reported_value if isinstance(reported_value, list) else []
-                device["schedule_data"] = schedule_data
-                self._track_schedule_count(pool_id, device_id, schedule_data)
+                device_type = device.get("type", "")
+                if device_type == DEVICE_TYPE_CHLORINATOR:
+                    # EXO chlorinators expose schedules (list) on component 20.
+                    if isinstance(reported_value, list):
+                        device["schedule_data"] = reported_value
+                        self._track_schedule_count(pool_id, device_id, reported_value)
+                    elif isinstance(reported_value, int):
+                        device["mode_reported"] = reported_value
+                else:
+                    schedule_data = reported_value if isinstance(reported_value, list) else []
+                    device["schedule_data"] = schedule_data
+                    self._track_schedule_count(pool_id, device_id, schedule_data)
         elif component_id == 21:
             device["network_status_component"] = reported_value
             if DeviceIdentifier.has_feature(device, "z550_mode"):
@@ -786,6 +814,17 @@ class FluidraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     device["no_flow_alarm"] = int(reported_value) != 0
                 except (ValueError, TypeError):
                     pass
+        elif component_id == 29:
+            device["component_29_data"] = component_state
+            if DeviceIdentifier.has_feature(device, "pro_elyo_touch") and reported_value is not None:
+                # Pro Elyo Touch: c29 is the ON/OFF register (0=off, 1=on),
+                # unlike the LG family where it is c13 (Issue #284).
+                try:
+                    enabled = int(reported_value) != 0
+                except (ValueError, TypeError):
+                    enabled = bool(reported_value)
+                device["heat_pump_enabled"] = enabled
+                device["heat_pump_reported"] = int(enabled)
         elif component_id == 75:
             device["component_75_data"] = component_state
             if DeviceIdentifier.has_feature(device, "z260iq_mode") and reported_value is not None:
@@ -830,6 +869,19 @@ class FluidraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         device["air_temperature"] = air_temp
                 except (ValueError, TypeError):
                     pass
+        elif component_id == 68:
+            device["component_68_data"] = component_state
+            if DeviceIdentifier.has_feature(device, "pro_elyo_touch") and reported_value is not None:
+                # Pro Elyo Touch: c68 is the compressor state (0=stopped,
+                # 2=running). Other codes are left unmapped rather than guessed
+                # (Issue #284).
+                try:
+                    compressor_state = int(reported_value)
+                except (ValueError, TypeError):
+                    pass
+                else:
+                    device["compressor_state"] = compressor_state
+                    device["is_heating"] = compressor_state == 2 and bool(device.get("heat_pump_enabled"))
         else:
             # An aux keeps its schedules on one of two registers depending on
             # what it drives (plain output c22/c24, colour LED c23/c25), so both

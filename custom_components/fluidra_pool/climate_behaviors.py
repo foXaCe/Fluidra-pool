@@ -451,6 +451,34 @@ class LgCoolingBehavior(LgBehavior):
         return success
 
 
+class ProElyoTouchBehavior(HeatPumpBehavior):
+    """Pro Elyo Touch command set: c29 (on/off), c68 (compressor) — Issue #284.
+
+    c29 says whether the unit is enabled; c68 says whether the compressor is
+    actually running. An enabled unit with a stopped compressor is IDLE, not
+    OFF, and an unknown c68 must not be reported as heating.
+    """
+
+    hvac_modes: list[HVACMode] = [HVACMode.OFF, HVACMode.HEAT]
+    min_temp: float = 10.0
+    max_temp: float = 40.0
+
+    def hvac_mode(self, device_data: dict[str, Any]) -> HVACMode:
+        """Follow c29, with heat_pump_reported as the decoded equivalent."""
+        enabled = device_data.get("heat_pump_enabled")
+        if enabled is None:
+            enabled = device_data.get("heat_pump_reported")
+        return HVACMode.HEAT if enabled else HVACMode.OFF
+
+    def hvac_action(self, device_data: dict[str, Any], infer_heat_cool: InferHeatCoolAction) -> HVACAction:
+        """Follow c68 for the live compressor state (2=running, 0=stopped)."""
+        if not device_data.get("heat_pump_reported"):
+            return HVACAction.OFF
+        if device_data.get("compressor_state") == 2:
+            return HVACAction.HEATING
+        return HVACAction.IDLE
+
+
 class Z650iqBehavior(HeatPumpBehavior):
     """Z650iQ command set: component 10 (on/off), 14 (mode/preset).
 
@@ -557,6 +585,7 @@ Z550_BEHAVIOR = Z550Behavior()
 Z350_BEHAVIOR = Z350Behavior()
 Z260IQ_BEHAVIOR = Z260iqBehavior()
 Z650IQ_BEHAVIOR = Z650iqBehavior()
+PRO_ELYO_TOUCH_BEHAVIOR = ProElyoTouchBehavior()
 LG_BEHAVIOR = LgBehavior()
 LG_COOLING_BEHAVIOR = LgCoolingBehavior()
 STANDARD_BEHAVIOR = StandardBehavior()
@@ -575,6 +604,9 @@ def resolve_behavior(device_data: dict[str, Any]) -> HeatPumpBehavior:
     lg_cooling (before preset_modes, which it also sets), then preset_modes,
     else standard.
     """
+    # Dedicated register maps first: these features are only set by one profile.
+    if DeviceIdentifier.has_feature(device_data, "pro_elyo_touch"):
+        return PRO_ELYO_TOUCH_BEHAVIOR
     # z350_mode before z550_mode: a Z350iQ sets both (it borrows the Z550iQ
     # register decoding) but must not inherit its c16 mode semantics.
     if DeviceIdentifier.has_feature(device_data, "z350_mode"):
