@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.91.0] - 2026-12-06
+
+### Added
+
+- **Elite Connect CellGuard `DM25018810` (#267).** The unit reports the CellGuard register map, so it now resolves to the same profile as `DM25008408` instead of the generic domoticS2 catch-all: pH target c8 / measured c172, ORP target c11 / measured c177, chlorination target c4 / production c164, water c183 and salinity c185. The number entities show the targets again, and the "unverified profile" repair clears.
+- **Live filtration state on the CellGuard (#262).** The profile declares c205 with c254 as fallback — `1` inside the filtration schedule, `0` outside and when the unit is switched off by hand. The filtration binary sensor is now created for those units. c20 remains the mode register: it stays `2` (AUTO) outside the schedule, so it cannot report the live state.
+
+### Fixed
+
+- **The pH sensor no longer reports 9.99 while the chlorinator is off (#271).** A unit that is switched off, or winterised with no flow, writes `999` into its pH register. Divided by 100 that decoded to a plausible-looking 9.99, so the sensor stayed available and kept firing pH alerts while ORP correctly went unknown. `999` is the register's "probe not measuring" sentinel: the sensor now reports unknown and never stores it as a last-known reading. Real readings are unchanged.
+
 ## [2.90.0] - 2026-12-05
 
 ### Added
