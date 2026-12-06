@@ -990,7 +990,14 @@ CHLORINATOR_CONFIGS: dict[str, DeviceConfig] = {
         # Validated on hardware by the reporter (standard model, pH + salinity, no ORP):
         # pH target/measurement, chlorination write/readback/production and salinity
         # (valid only while the cell produces >= 30%). Boost/mode/auxiliaries untested.
-        identifier_patterns=["DM25008408*"],
+        # DM25018810 (Issue #267, @ZorG85) — same CellGuard map, checked against the
+        # app while the pump ran: pH target c8 (730), measured pH c172, ORP target c11
+        # (750), measured ORP c177, chlorination target c4 (100 %) vs production c164,
+        # water c183, salinity c185. Unlike DM25008408 this unit does have an ORP
+        # probe; the profile already maps c11/c177, so the serial simply joins it.
+        # Its filtration block also reports live state on c205 (c254 as fallback),
+        # which is why the filtration sensor below is declared here (Issues #262/#267).
+        identifier_patterns=["DM25008408*", "DM25018810*"],
         components_range=25,
         required_components=[0, 1, 2, 3],
         entities=["switch", "select", "number", "sensor_info"],
@@ -1008,7 +1015,13 @@ CHLORINATOR_CONFIGS: dict[str, DeviceConfig] = {
                 "salinity": 185,
                 "chlorination_actual": 164,
             },
-            "specific_components": [4, 8, 11, 20, 164, 172, 177, 178, 183, 185, 245, 263],
+            # Live filtration state. On DM25018810 (Issue #262) c205 tracked the
+            # schedule exactly — 1 inside 10:00-17:30, 0 outside, and 0 when the
+            # unit was switched off by hand — with c254 switching in step as a
+            # fallback. c20 is the *mode* (0 OFF / 2 AUTO), not the live state:
+            # it stays 2 while the schedule is outside its window.
+            "filtration_state": {"state": 205, "fallback": 254},
+            "specific_components": [4, 8, 11, 20, 164, 172, 177, 178, 183, 185, 205, 245, 254, 263],
         },
         priority=90,
         verified=True,
