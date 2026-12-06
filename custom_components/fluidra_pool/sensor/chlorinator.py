@@ -322,6 +322,15 @@ class FluidraChlorinatorSensor(FluidraPoolEntity, SensorEntity):
     # battery_voltage have no such artifact and are not in this set.
     _ZERO_IS_NOT_A_REAL_READING = frozenset({"salinity", "orp", "ph"})
 
+    # Raw register values Fluidra writes when a probe is not measuring at all.
+    # A GenSalt chlorinator switched off (winterisation, no flow) reports 999 in
+    # the pH register: divided by 100 that is a plausible-looking 9.99, so the
+    # sensor stayed "available" with a fake reading while ORP correctly went
+    # unknown through its 0 guard (Issue #271, @frederic-lec). 999 is the
+    # register's out-of-band sentinel, not a pool pH — a real probe never
+    # reports the exact maximum of its scale.
+    _NO_READING_RAW_VALUES: dict[str, frozenset[float]] = {"ph": frozenset({999.0})}
+
     def __init__(
         self,
         coordinator: FluidraDataUpdateCoordinator,
@@ -564,6 +573,18 @@ class FluidraChlorinatorSensor(FluidraPoolEntity, SensorEntity):
             _LOGGER.debug("Failed to parse sensor value %s for component %s", raw_value, self._component_id)
             return None
 
+    def _raw_is_no_reading(self) -> bool:
+        """Return True when the resolved register holds a "probe not measuring" sentinel."""
+        sentinels = self._NO_READING_RAW_VALUES.get(self._sensor_type)
+        if not sentinels:
+            return False
+        components = self.device_data.get("components", {})
+        raw_value = components.get(str(self._resolved_component_id), {}).get("reportedValue")
+        try:
+            return float(raw_value) in sentinels
+        except (TypeError, ValueError):
+            return False
+
     def _update_last_known_value(self) -> None:
         """Snapshot the last confirmed-good reading, once per trustworthy poll.
 
@@ -607,6 +628,8 @@ class FluidraChlorinatorSensor(FluidraPoolEntity, SensorEntity):
 
         if not self._poll_is_trustworthy():
             return
+        if self._raw_is_no_reading():
+            return
         value = self._parsed_value()
         if value is None:
             return
@@ -639,6 +662,12 @@ class FluidraChlorinatorSensor(FluidraPoolEntity, SensorEntity):
 
         value = self._parsed_value()
         if value is None:
+            return None
+
+        # A probe that is not measuring reports its scale's sentinel (pH 999,
+        # i.e. 9.99 after the divisor) rather than 0 — see
+        # _NO_READING_RAW_VALUES. Report unknown instead of surfacing it.
+        if self._raw_is_no_reading():
             return None
 
         # A pH / ORP / salinity reading of exactly 0 is physically impossible for

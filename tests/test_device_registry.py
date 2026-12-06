@@ -215,8 +215,27 @@ class TestDeviceConfigRegistry:
         }
         config = DeviceIdentifier.identify_device(device)
         assert config is DEVICE_CONFIGS["dm25008408_chlorinator"]
-        assert config.features == DEVICE_CONFIGS["dm24086706_chlorinator"].features
-        assert config.features == DEVICE_CONFIGS["dm24086206_chlorinator"].features
+        # Same CellGuard map as the LS12 profiles, plus the filtration registers
+        # confirmed on this unit's sibling DM25018810 (Issues #262/#267). The LS12
+        # serials keep their map until their own register is confirmed.
+        shared = {
+            key: value
+            for key, value in config.features.items()
+            if key not in {"filtration_state", "specific_components"}
+        }
+        assert set(config.features["specific_components"]) >= set(
+            DEVICE_CONFIGS["dm24086706_chlorinator"].features["specific_components"]
+        )
+        assert shared == {
+            key: value
+            for key, value in DEVICE_CONFIGS["dm24086706_chlorinator"].features.items()
+            if key != "specific_components"
+        }
+        assert shared == {
+            key: value
+            for key, value in DEVICE_CONFIGS["dm24086206_chlorinator"].features.items()
+            if key != "specific_components"
+        }
         assert config.features["chlorination_level"] == {"write": 4, "read": 263}
         assert config.features["ph_setpoint"] == 8
         assert config.features["orp_setpoint"] == 11
