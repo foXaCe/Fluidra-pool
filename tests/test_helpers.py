@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import time
+from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceInfo
 import pytest
@@ -168,3 +170,20 @@ def test_link_to_pool_writes_the_link_onto_the_device_info(monkeypatch: pytest.M
     info = DeviceInfo(identifiers={(DOMAIN, "dev-1")})
     assert helpers.link_to_pool(info, "pool-1", "reg-42") is info
     assert info["via_device_id"] == "reg-42"
+
+
+def test_link_to_pool_sets_attributes_on_a_dataclass_device_info(monkeypatch: pytest.MonkeyPatch) -> None:
+    """From HA 2026.12 DeviceInfo is a dataclass: update() is deprecated there (#289)."""
+
+    @dataclass(slots=True)
+    class DataclassDeviceInfo:
+        identifiers: set[tuple[str, str]]
+        via_device_id: str | None = None
+
+        def update(self, *_args: Any, **_kwargs: Any) -> None:
+            raise AssertionError("update() must not be called on a dataclass DeviceInfo")
+
+    monkeypatch.setattr(helpers, "_VIA_DEVICE_ID_SUPPORTED", True)
+    info = DataclassDeviceInfo(identifiers={(DOMAIN, "dev-1")})
+    assert helpers.link_to_pool(info, "pool-1", "reg-42") is info  # type: ignore[arg-type]
+    assert info.via_device_id == "reg-42"

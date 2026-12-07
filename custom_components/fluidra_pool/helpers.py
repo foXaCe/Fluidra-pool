@@ -57,8 +57,17 @@ def link_to_pool(info: DeviceInfo, pool_id: str, pool_device_id: str | None = No
     neither key is typed across the whole supported range — see
     ``_VIA_DEVICE_ID_SUPPORTED`` for which one is picked and why. This is the
     single place entities express the parent link.
+
+    From HA 2026.12 ``DeviceInfo`` is a dataclass, and calling ``update()`` on
+    it is deprecated: the attributes are set instead. Before that it is a
+    ``TypedDict``, a plain dict at runtime (Issue #289, @FoxP).
     """
-    cast(dict[str, Any], info).update(pool_link_kwargs(pool_id, pool_device_id))
+    link = pool_link_kwargs(pool_id, pool_device_id)
+    if isinstance(info, dict):
+        cast(dict[str, Any], info).update(link)
+    else:
+        for key, value in link.items():
+            setattr(info, key, value)
     return info
 
 
