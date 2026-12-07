@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.91.1] - 2026-12-07
+
+### Fixed
+
+- **No more deprecation warning about `DeviceInfo.update()` on Home Assistant 2026.12 (#289).** From 2026.12 the device information of an entity is a dataclass, and the integration still updated it like a dictionary to link each device to its pool, which logged a warning for every linked device and would stop working in 2027.12. The link is now set as an attribute on 2026.12 and later, and as before on older versions. Devices stay linked to their pool as they were.
+
 ## [2.91.0] - 2026-12-06
 
 ### Added
