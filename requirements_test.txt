@@ -2,5 +2,6 @@
 # pytest-homeassistant-custom-component pins a compatible Home Assistant,
 # pytest and pytest-asyncio as transitive dependencies.
 pytest-homeassistant-custom-component==0.13.375
+habluetooth<10  # 10.x drops recover_adapter, still patched by the test plugin
 pytest-cov==7.1.0
 mypy==2.4.1
