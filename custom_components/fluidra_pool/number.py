@@ -126,7 +126,7 @@ class FluidraChlorinatorLevelNumber(FluidraPoolControlEntity, NumberEntity):
         int_value = round(value / step) * step
         # Re-clamp after rounding: round-to-step can push a value above the
         # advertised max when the max is not an exact multiple of the step.
-        int_value = max(self._attr_native_min_value, min(int_value, self._attr_native_max_value))
+        int_value = int(max(self._attr_native_min_value, min(int_value, self._attr_native_max_value)))
 
         try:
             success = await self._api.control_device_component(self._device_id, write_component, int_value)

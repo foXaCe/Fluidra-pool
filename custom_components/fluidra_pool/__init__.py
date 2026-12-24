@@ -355,7 +355,13 @@ def _ensure_device_pool_writable(coordinator: FluidraDataUpdateCoordinator, devi
     Mirrors ``FluidraPoolControlEntity._ensure_pool_writable`` for domain
     services: a viewer write is accepted by the Fluidra cloud with a fake
     HTTP 200 that never persists, so raise a clear error instead.
+
+    Also refuse a device whose profile is ``read_only``: the schedule services
+    would otherwise write their default register (c20), whose meaning is
+    unknown there (Issue #297).
     """
+    from .device_registry import DeviceIdentifier
+
     for pool_id, pool in (coordinator.data or {}).items():
         for device in pool.get("devices", []):
             if device.get("device_id") == device_id:
@@ -364,6 +370,12 @@ def _ensure_device_pool_writable(coordinator: FluidraDataUpdateCoordinator, devi
                         translation_domain=DOMAIN,
                         translation_key="pool_read_only",
                         translation_placeholders={"pool_name": str(pool.get("name", pool_id))},
+                    )
+                if DeviceIdentifier.has_feature(device, "read_only"):
+                    raise ServiceValidationError(
+                        translation_domain=DOMAIN,
+                        translation_key="device_read_only",
+                        translation_placeholders={"device_id": device_id},
                     )
                 return
 
