@@ -505,6 +505,9 @@
     "device_not_found": {
       "message": "Fluidra device {device_id} was not found in any loaded config entry"
     },
+    "device_read_only": {
+      "message": "Device {device_id} is read-only in this integration: no control has been verified on this model yet."
+    },
     "empty_schedule_days": {
       "message": "Schedule days cannot be empty"
     },

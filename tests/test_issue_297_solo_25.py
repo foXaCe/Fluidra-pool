@@ -10,9 +10,10 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
+from homeassistant.exceptions import ServiceValidationError
 import pytest
 
-from custom_components.fluidra_pool import binary_sensor, number, select, sensor, switch
+from custom_components.fluidra_pool import _ensure_device_pool_writable, binary_sensor, number, select, sensor, switch
 from custom_components.fluidra_pool.device_registry import DEVICE_CONFIGS, DeviceIdentifier
 
 POOL_ID = "pool_297"
@@ -110,3 +111,13 @@ async def test_pump_and_cell_state(pump: int, output: int, running: bool) -> Non
 @pytest.mark.parametrize("platform", [number, select, switch])
 async def test_no_control_is_created(platform: Any) -> None:
     assert await _entities(platform, _device()) == {}
+
+
+def test_schedule_services_refuse_the_unit() -> None:
+    """They would write c20, whose meaning is unknown on this unit."""
+    with pytest.raises(ServiceValidationError) as err:
+        _ensure_device_pool_writable(_coordinator(_device()), DEVICE_ID)
+    assert err.value.translation_key == "device_read_only"
+
+    generic = _device() | {"thing_type": ""}
+    _ensure_device_pool_writable(_coordinator(generic), DEVICE_ID)  # must not raise

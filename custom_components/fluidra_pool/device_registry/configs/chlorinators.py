@@ -1330,6 +1330,7 @@ CHLORINATOR_CONFIGS: dict[str, DeviceConfig] = {
         required_components=[0, 1, 2, 3],
         entities=["sensor_info"],
         features={
+            "read_only": True,  # Makes the schedule services refuse the unit too.
             "skip_mode_select": True,
             "skip_signal": True,  # c2 is a version string, not the RSSI.
             "skip_firmware": True,  # c3 is the SKU, not the firmware.
