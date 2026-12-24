@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.92.0] - 2026-12-24
+
+### Added
+
+- **AstralPool Solo 25 chlorinator, Australia (#297).** The unit (family `heswc`) uses registers c500-c582, so the generic chlorinator profile read nothing. It now has its own read-only profile: water temperature, salinity, chlorine output, a Producing sensor and a Filtration running sensor. There are no controls, because no write has been tested on this model, and no pH or ORP sensor, because the unit has neither probe. The mapping comes from the register dump of @toddc1976; the "Device profile not verified" repair stays until the readings are confirmed on hardware.
+
+### Changed
+
+- **The schedule services refuse a read-only device (#298).** They would otherwise write their default register, whose meaning is unknown on the Solo 25. Other devices are not affected.
+
 ## [2.91.1] - 2026-12-07
 
 ### Fixed
