@@ -1302,6 +1302,53 @@ CHLORINATOR_CONFIGS: dict[str, DeviceConfig] = {
         priority=90,
         verified=False,
     ),
+    "solo_chlorinator": DeviceConfig(
+        device_type="chlorinator",
+        # AstralPool Solo 25 (part 10881M, Australia) — Issue #297, @toddc1976.
+        # The cloud labels it ``thingType: "heswc"`` (SKU ANZHESWC, device id
+        # "SC26…fld_wc"). Its registers are c500-c582, so the catch-all profile read
+        # c164-c185, which do not exist here, and every reading stayed unknown.
+        #
+        # The unit describes its own registers. Values from the reporter's dump, taken
+        # with the pump running:
+        #   c525  pump state                1
+        #   c532  current chlorine output   60   (%)
+        #   c533  estimated salinity        5508 (ppm; a shop test measured 5691)
+        #   c534  water temperature         27   (whole °C)
+        #
+        # Read-only on purpose. c504 is the chlorine setpoint (60 %) and c501/c503 are
+        # the pump and chlorinator modes, but no write was ever tried and the values
+        # of both modes are unknown: writing a guess on a mode register silently
+        # overwrites the setpoints (Issue #195). The pH and ORP registers exist but
+        # this unit has neither probe (c517 = c554 = 0), so they are not mapped.
+        #
+        # ``verified`` stays False until the readings are confirmed on hardware, pump
+        # stopped included.
+        thing_type_patterns=["heswc"],
+        # No family_patterns — see the module note (Issue #216).
+        components_range=25,
+        required_components=[0, 1, 2, 3],
+        entities=["sensor_info"],
+        features={
+            "skip_mode_select": True,
+            "skip_signal": True,  # c2 is a version string, not the RSSI.
+            "skip_firmware": True,  # c3 is the SKU, not the firmware.
+            "cell_production_state": 532,
+            "filtration_state": {"state": 525},
+            "sensors": {
+                "temperature": 534,
+                "salinity": 533,
+                "chlorination_actual": 532,
+            },
+            "sensor_divisors": {
+                "temperature": 1,  # Whole °C.
+                "salinity": 1000,  # ppm → g/L.
+            },
+            "specific_components": [525, 532, 533, 534],
+        },
+        priority=90,
+        verified=False,
+    ),
     # Standard tecnoLC2 layout applied by the component-signature fallback in
     # identifier.py: an unknown-serial chlorinator whose c8 (the domoticS2 pH setpoint)
     # is blank and whose c172 sits in the water-temperature band is really a tecnoLC2
