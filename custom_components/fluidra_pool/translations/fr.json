@@ -505,6 +505,9 @@
     "device_not_found": {
       "message": "L'appareil Fluidra « {device_id} » n'a été trouvé dans aucune entrée de configuration chargée"
     },
+    "device_read_only": {
+      "message": "L'appareil {device_id} est en lecture seule dans cette intégration : aucune commande n'a encore été vérifiée sur ce modèle."
+    },
     "empty_schedule_days": {
       "message": "Les jours du programme ne peuvent pas être vides"
     },
