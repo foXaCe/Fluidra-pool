@@ -76,7 +76,7 @@ async def _entities(platform: Any, device: dict[str, Any]) -> dict[str, Any]:
 def test_solo_is_routed_by_its_family_id() -> None:
     config = DeviceIdentifier.identify_device(_device())
     assert config is DEVICE_CONFIGS["solo_chlorinator"]
-    assert config.verified is False
+    assert config.verified is True  # Confirmed on hardware: no "profile not verified" repair.
 
 
 def test_other_chlorinators_keep_the_generic_profile() -> None:

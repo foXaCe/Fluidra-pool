@@ -1322,8 +1322,10 @@ CHLORINATOR_CONFIGS: dict[str, DeviceConfig] = {
         # overwrites the setpoints (Issue #195). The pH and ORP registers exist but
         # this unit has neither probe (c517 = c554 = 0), so they are not mapped.
         #
-        # ``verified`` stays False until the readings are confirmed on hardware, pump
-        # stopped included.
+        # Confirmed on hardware by the reporter over a full pump cycle: temperature,
+        # chlorine output and both states match the unit and the app, and c525 and
+        # c532 read 0 with the pump stopped. Neither shows a salinity figure, so that
+        # one is only known to be plausible.
         thing_type_patterns=["heswc"],
         # No family_patterns — see the module note (Issue #216).
         components_range=25,
@@ -1348,7 +1350,6 @@ CHLORINATOR_CONFIGS: dict[str, DeviceConfig] = {
             "specific_components": [525, 532, 533, 534],
         },
         priority=90,
-        verified=False,
     ),
     # Standard tecnoLC2 layout applied by the component-signature fallback in
     # identifier.py: an unknown-serial chlorinator whose c8 (the domoticS2 pH setpoint)

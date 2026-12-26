@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The AstralPool Solo 25 no longer raises the "Device profile not verified" repair (#297).** @toddc1976 compared the readings with the unit and the Fluidra Pool app over a full pump cycle: water temperature, chlorine output, Producing and Filtration running all match. Neither the unit nor the app shows a salinity figure, so that reading is plausible but not confirmed to the digit.
+
 ## [2.92.0] - 2026-12-24
 
 ### Added
