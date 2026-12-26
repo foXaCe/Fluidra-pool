@@ -133,7 +133,7 @@ profile, so unknown equipment is usually still usable.
 - **Elite Connect CellGuard** (`DM24086706`, `DM24086206`, `DM25008408`) — separate
   chlorination/pH/ORP targets and measurements; provisional profiles (see #242).
 - **AstralPool Solo 25** (Australia, `heswc`) — read-only: water temperature, salinity, chlorine
-  output and pump state; provisional profile (see #297).
+  output and pump state (see #297).
 - Typical capabilities (model-dependent): chlorination level (0–100%), **pH setpoint**,
   **ORP/Redox setpoint**, boost mode, schedules, and sensors (pH, ORP, free chlorine,
   salinity, water temperature)
